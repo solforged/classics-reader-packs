@@ -1,0 +1,35 @@
+# Publishes the Classics Reader's offline packs to Pages. classics-reader's `bun run deploy:vercel` builds them,
+# uploads them as packs.tar to the `packs` release and starts this workflow, which deploys that archive unchanged.
+name: Deploy packs to Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download the packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download packs --repo "$GITHUB_REPOSITORY" --pattern packs.tar
+          mkdir site
+          tar -xf packs.tar -C site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
